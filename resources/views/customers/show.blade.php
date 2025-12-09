@@ -42,7 +42,21 @@
                     
                     <div class="mb-3">
                         <h6 class="text-muted mb-1">Address</h6>
-                        <p class="mb-0">{{ $customer->address }}</p>
+                        <p class="mb-0">
+                            @if($customer->block || $customer->street || $customer->barangay || $customer->city || $customer->province || $customer->zip_code)
+                                <strong>Block/Lot/Unit:</strong> {{ $customer->block ?? 'N/A' }}<br>
+                                <strong>Street:</strong> {{ $customer->street ?? 'N/A' }}<br>
+                                <strong>Barangay:</strong> {{ $customer->barangay ?? 'N/A' }}<br>
+                                <strong>City/Municipality:</strong> {{ $customer->city ?? 'N/A' }}<br>
+                                <strong>Province:</strong> {{ $customer->province ?? 'N/A' }}<br>
+                                <strong>Zip Code:</strong> {{ $customer->zip_code ?? 'N/A' }}<br>
+                                @if($customer->address)
+                                    <strong>Additional Details:</strong> {{ $customer->address }}
+                                @endif
+                            @else
+                                {{ $customer->address ?? 'No address provided' }}
+                            @endif
+                        </p>
                     </div>
                     
                     <div class="mb-3">

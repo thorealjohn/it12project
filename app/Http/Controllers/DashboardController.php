@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Carbon\Carbon;
+use App\Models\Order;
 
 class DashboardController extends Controller
 {
@@ -26,85 +27,106 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
-        // Static data for UI display only
-        $todaySales = 1250.00;
-        $todayOrders = 5;
-        $weeklySales = 8750.00;
-        $monthlySales = 32500.00;
-        $pendingDeliveries = 3;
+        // Sales period filter
+        $salesPeriod = $request->input('sales_period', 'today');
+        
+        // Calculate sales based on period
+        $salesQuery = Order::where('order_status', 'completed');
+        
+        if ($salesPeriod === 'today') {
+            $salesQuery->whereDate('created_at', Carbon::today());
+        } elseif ($salesPeriod === 'week') {
+            $salesQuery->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
+        } elseif ($salesPeriod === 'month') {
+            $salesQuery->whereMonth('created_at', Carbon::now()->month)
+                      ->whereYear('created_at', Carbon::now()->year);
+        }
+        
+        $sales = $salesQuery->sum('total_amount');
+        $ordersCount = $salesQuery->count();
+        
+        // For comparison (previous period)
+        $previousSalesQuery = Order::where('order_status', 'completed');
+        if ($salesPeriod === 'today') {
+            $previousSalesQuery->whereDate('created_at', Carbon::yesterday());
+        } elseif ($salesPeriod === 'week') {
+            $previousSalesQuery->whereBetween('created_at', [
+                Carbon::now()->subWeek()->startOfWeek(), 
+                Carbon::now()->subWeek()->endOfWeek()
+            ]);
+        } elseif ($salesPeriod === 'month') {
+            $previousSalesQuery->whereMonth('created_at', Carbon::now()->subMonth()->month)
+                              ->whereYear('created_at', Carbon::now()->subMonth()->year);
+        }
+        $previousSales = $previousSalesQuery->sum('total_amount');
+        
+        $pendingDeliveries = Order::where('is_delivery', true)
+            ->where('order_status', 'pending')
+            ->count();
         $totalCustomers = 45;
         
-        // Create mock low stock items
-        $lowStockItems = collect([
-            (object)[
-                'id' => 1,
-                'name' => '5 Gallon Containers',
-                'type' => 'container',
-                'quantity' => 5,
-                'threshold' => 20,
-            ],
-            (object)[
-                'id' => 2,
-                'name' => 'Caps',
-                'type' => 'cap',
-                'quantity' => 12,
-                'threshold' => 50,
-            ],
-        ]);
-        $lowStockCount = $lowStockItems->count();
+        // Fetch delivery notifications (pending deliveries)
+        $query = Order::where('is_delivery', true)
+            ->where('order_status', 'pending')
+            ->with(['customer', 'deliveryPerson'])
+            ->orderBy('created_at', 'desc');
         
-        // Create mock recent orders
-        $mockOrders = collect([
-            (object)[
-                'id' => 101,
-                'customer' => (object)['name' => 'John Doe'],
-                'total_amount' => 250.00,
-                'order_status' => 'completed',
-                'payment_status' => 'paid',
-                'created_at' => Carbon::now()->subHours(2),
-            ],
-            (object)[
-                'id' => 102,
-                'customer' => (object)['name' => 'Jane Smith'],
-                'total_amount' => 300.00,
-                'order_status' => 'pending',
-                'payment_status' => 'unpaid',
-                'created_at' => Carbon::now()->subHours(1),
-            ],
-            (object)[
-                'id' => 103,
-                'customer' => (object)['name' => 'Bob Johnson'],
-                'total_amount' => 275.00,
-                'order_status' => 'completed',
-                'payment_status' => 'paid',
-                'created_at' => Carbon::now()->subMinutes(30),
-            ],
-        ]);
+        // Search filter
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->whereHas('customer', function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
         
-        // Paginate mock orders
-        $perPage = in_array($request->input('per_page', 10), [10, 25, 50]) ? $request->input('per_page', 10) : 10;
-        $currentPage = $request->input('page', 1);
-        $recentOrders = new LengthAwarePaginator(
-            $mockOrders->forPage($currentPage, $perPage),
-            $mockOrders->count(),
-            $perPage,
-            $currentPage,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
-        
+        // Period filter
         $orderPeriod = $request->input('order_period', 'today');
+        if ($orderPeriod === 'today') {
+            $query->whereDate('created_at', Carbon::today());
+        } elseif ($orderPeriod === 'week') {
+            $query->whereBetween('created_at', [Carbon::now()->startOfWeek(), Carbon::now()->endOfWeek()]);
+        } elseif ($orderPeriod === 'month') {
+            $query->whereMonth('created_at', Carbon::now()->month)
+                  ->whereYear('created_at', Carbon::now()->year);
+        }
+        
+        // Paginate delivery notifications
+        $perPage = in_array($request->input('per_page', 10), [10, 25, 50]) ? $request->input('per_page', 10) : 10;
+        $deliveryNotifications = $query->paginate($perPage)->withQueryString();
+        
+        // Build links for sales data
+        $reportPeriod = $salesPeriod === 'today' ? 'daily' : ($salesPeriod === 'week' ? 'weekly' : 'monthly');
+        $salesReportLink = route('reports.sales', ['period' => $reportPeriod]);
+        
+        // Build orders link with date filter
+        $ordersLink = route('orders.index');
+        if ($salesPeriod === 'today') {
+            $ordersLink = route('orders.index', ['date' => Carbon::today()->format('Y-m-d')]);
+        } elseif ($salesPeriod === 'week') {
+            $ordersLink = route('orders.index', [
+                'start_date' => Carbon::now()->startOfWeek()->format('Y-m-d'),
+                'end_date' => Carbon::now()->endOfWeek()->format('Y-m-d')
+            ]);
+        } elseif ($salesPeriod === 'month') {
+            $ordersLink = route('orders.index', [
+                'start_date' => Carbon::now()->startOfMonth()->format('Y-m-d'),
+                'end_date' => Carbon::now()->endOfMonth()->format('Y-m-d')
+            ]);
+        }
+        
         $showSalesData = true;
         
         return view('dashboard', compact(
-            'todaySales', 
-            'todayOrders', 
-            'weeklySales', 
-            'monthlySales', 
+            'sales',
+            'ordersCount',
+            'previousSales',
+            'salesPeriod',
+            'salesReportLink',
+            'ordersLink',
             'pendingDeliveries', 
-            'lowStockItems',
-            'lowStockCount',
             'totalCustomers',
-            'recentOrders',
+            'deliveryNotifications',
             'orderPeriod',
             'perPage',
             'showSalesData'

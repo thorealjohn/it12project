@@ -31,7 +31,14 @@
                                 <div>
                                     <h6 class="mb-1">{{ $order->customer->name }}</h6>
                                     <div><i class="bi bi-telephone me-1 text-muted"></i> {{ $order->customer->phone }}</div>
-                                    <div><i class="bi bi-geo-alt me-1 text-muted"></i> {{ $order->customer->address }}</div>
+                                    <div>
+                                        <i class="bi bi-geo-alt me-1 text-muted"></i>
+                                        @if($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province || $order->customer->zip_code)
+                                            {{ $order->customer->block ?? '' }}{{ $order->customer->block && $order->customer->street ? ', ' : '' }}{{ $order->customer->street ?? '' }}{{ ($order->customer->block || $order->customer->street) && $order->customer->barangay ? ', ' : '' }}{{ $order->customer->barangay ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay) && $order->customer->city ? ', ' : '' }}{{ $order->customer->city ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city) && $order->customer->province ? ', ' : '' }}{{ $order->customer->province ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province) && $order->customer->zip_code ? ' ' : '' }}{{ $order->customer->zip_code ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province || $order->customer->zip_code) && $order->customer->address ? ' - ' : '' }}{{ $order->customer->address ?? '' }}
+                                        @else
+                                            {{ $order->customer->address ?? 'No address provided' }}
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>

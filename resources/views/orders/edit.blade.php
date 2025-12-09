@@ -55,6 +55,17 @@
                         </div>
                         
                         <div class="mb-3">
+                            <label for="water_type" class="form-label">Water Type <span class="text-danger">*</span></label>
+                            <select class="form-select @error('water_type') is-invalid @enderror" id="water_type" name="water_type" required>
+                                <option value="distilled" {{ old('water_type', $order->water_type ?? 'distilled') == 'distilled' ? 'selected' : '' }}>Distilled (₱25.00)</option>
+                                <option value="alkaline" {{ old('water_type', $order->water_type ?? 'distilled') == 'alkaline' ? 'selected' : '' }}>Alkaline (₱35.00)</option>
+                            </select>
+                            @error('water_type')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        
+                        <div class="mb-3">
                             <label for="order_status" class="form-label">Order Status <span class="text-danger">*</span></label>
                             <select class="form-select @error('order_status') is-invalid @enderror" id="order_status" name="order_status" required>
                                 <option value="pending" {{ old('order_status', $order->order_status) == 'pending' ? 'selected' : '' }}>Pending</option>
@@ -136,6 +147,7 @@
                                 <div>
                                     <h6 class="mb-1">Order Summary</h6>
                                     <div class="mb-1">Quantity: {{ $order->quantity }} container(s)</div>
+                                    <div class="mb-1">Water Type: {{ ucfirst($order->water_type ?? 'distilled') }}</div>
                                     <div class="mb-1">Water Price: ₱{{ number_format($order->water_price, 2) }} each</div>
                                     @if($order->is_delivery)
                                     <div class="mb-1">

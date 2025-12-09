@@ -235,9 +235,6 @@
                 <p class="mb-0 mt-2" style="opacity: 0.9;">Manage and track all your orders</p>
             </div>
             <div class="action-buttons">
-                <a href="{{ route('orders.walkin') }}" class="btn btn-success me-2">
-                    <i class="bi bi-person-plus me-1"></i> Walk-in
-                </a>
                 <a href="{{ route('orders.create') }}" class="btn btn-primary">
                     <i class="bi bi-plus-lg me-1"></i> New Order
                 </a>

@@ -339,8 +339,8 @@
                         </td>
                         <td style="color: #606f7b;">{{ $customer->phone }}</td>
                         <td>
-                            <div class="text-truncate" style="max-width: 200px; color: #606f7b;" title="{{ $customer->address }}">
-                                {{ $customer->address }}
+                            <div class="text-truncate" style="max-width: 200px; color: #606f7b;" title="{{ $customer->full_address }}">
+                                {{ $customer->full_address }}
                             </div>
                         </td>
                         <td class="text-center">

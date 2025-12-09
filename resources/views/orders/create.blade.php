@@ -41,19 +41,23 @@
                             <h5 class="card-title text-primary mb-3">Customer Information</h5>
                             
                             <div class="form-group mb-3">
-                                <label for="customer_id" class="form-label">Customer <span class="text-danger">*</span></label>
-                                <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
-                                    <option value="">Select a customer</option>
-                                    @foreach($customers as $customer)
-                                        <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id ? 'selected' : '' }}
-                                            data-phone="{{ $customer->phone }}" data-address="{{ $customer->address }}">
-                                            {{ $customer->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @error('customer_id')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                                <label for="customer_search" class="form-label">Customer <span class="text-danger">*</span></label>
+                                <div class="position-relative">
+                                    <input type="text" 
+                                           class="form-control @error('customer_id') is-invalid @enderror" 
+                                           id="customer_search" 
+                                           name="customer_search" 
+                                           value="{{ old('customer_search') }}"
+                                           placeholder="Type to search or select customer..."
+                                           autocomplete="off"
+                                           required>
+                                    <input type="hidden" id="customer_id" name="customer_id" value="{{ old('customer_id') }}">
+                                    <div id="customerSuggestions" class="list-group position-absolute w-100" style="z-index: 1000; max-height: 300px; overflow-y: auto; display: none; margin-top: 2px;"></div>
+                                    @error('customer_id')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <small class="form-text text-muted">Start typing to search for a customer</small>
                             </div>
                         
                             <div id="customerDetails" class="bg-light p-3 rounded mb-3" style="display: none;">
@@ -83,15 +87,26 @@
                             </div>
                             
                             <div class="form-group mb-3">
+                                <label for="water_type" class="form-label">Water Type <span class="text-danger">*</span></label>
+                                <select class="form-select @error('water_type') is-invalid @enderror" id="water_type" name="water_type" required>
+                                    <option value="distilled" {{ old('water_type', 'distilled') == 'distilled' ? 'selected' : '' }}>Distilled (₱25.00)</option>
+                                    <option value="alkaline" {{ old('water_type') == 'alkaline' ? 'selected' : '' }}>Alkaline (₱35.00)</option>
+                                </select>
+                                @error('water_type')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            
+                            <div class="form-group mb-3">
                                 <label for="water_price" class="form-label">Water Price per Container <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text">₱</span>
-                                    <input type="number" step="0.01" class="form-control @error('water_price') is-invalid @enderror" id="water_price" name="water_price" min="0" value="{{ old('water_price', 25.00) }}" required>
+                                    <input type="number" step="0.01" class="form-control @error('water_price') is-invalid @enderror" id="water_price" name="water_price" min="0" value="{{ old('water_price', 25.00) }}" required readonly>
                                     @error('water_price')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
-                                <small class="form-text text-muted">Default price: ₱25.00 per container</small>
+                                <small class="form-text text-muted">Price is automatically set based on water type</small>
                             </div>
                             
                             <div class="form-group mb-3">
@@ -227,18 +242,32 @@
 @section('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Customer selection handling
-    const customerSelect = document.getElementById('customer_id');
+    // Customer search and selection handling
+    const customerSearch = document.getElementById('customer_search');
+    const customerIdInput = document.getElementById('customer_id');
+    const customerSuggestions = document.getElementById('customerSuggestions');
     const customerDetails = document.getElementById('customerDetails');
     const customerPhone = document.getElementById('customerPhone');
     const customerAddress = document.getElementById('customerAddress');
     
+    // Store all customers data
+    const customers = @json($customers);
+    
+    let customerSearchTimeout;
+    
     // Order calculation elements
     const quantityInput = document.getElementById('quantity');
+    const waterTypeSelect = document.getElementById('water_type');
     const waterPriceInput = document.getElementById('water_price');
     const isDeliveryCheckbox = document.getElementById('is_delivery');
     const deliveryFields = document.getElementById('deliveryFields');
     const deliveryPersonnel = document.getElementById('delivery_user_id');
+    
+    // Water type prices
+    const waterPrices = {
+        'distilled': 25.00,
+        'alkaline': 35.00
+    };
     
     // Payment fields
     const paymentStatus = document.getElementById('payment_status');
@@ -255,26 +284,84 @@ document.addEventListener('DOMContentLoaded', function() {
     const deliveryTotal = document.getElementById('deliveryTotal');
     const orderTotal = document.getElementById('orderTotal');
     
-    // Customer selection change
-    customerSelect.addEventListener('change', function() {
-        const selectedOption = this.options[this.selectedIndex];
+    // Customer search input handler
+    customerSearch.addEventListener('input', function() {
+        const searchTerm = this.value.trim();
         
-        if (this.value) {
-            customerPhone.textContent = selectedOption.dataset.phone || 'Not provided';
-            customerAddress.textContent = selectedOption.dataset.address || 'Not provided';
-            customerDetails.style.display = 'block';
-        } else {
+        if (searchTerm.length < 2) {
+            customerSuggestions.style.display = 'none';
+            customerIdInput.value = '';
             customerDetails.style.display = 'none';
+            return;
+        }
+        
+        clearTimeout(customerSearchTimeout);
+        
+        customerSearchTimeout = setTimeout(function() {
+            const filtered = customers.filter(customer => 
+                customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                (customer.phone && customer.phone.includes(searchTerm))
+            );
+            
+            if (filtered.length === 0) {
+                customerSuggestions.innerHTML = '<div class="list-group-item text-muted">No customers found</div>';
+                customerSuggestions.style.display = 'block';
+                return;
+            }
+            
+            customerSuggestions.innerHTML = '';
+            filtered.slice(0, 10).forEach(customer => {
+                const item = document.createElement('a');
+                item.href = '#';
+                item.className = 'list-group-item list-group-item-action';
+                item.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${customer.name}</div>
+                            <small class="text-muted">${customer.phone || 'No phone'}</small>
+                        </div>
+                        ${customer.is_regular ? '<span class="badge bg-success">Regular</span>' : ''}
+                    </div>
+                `;
+                
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    // Store the full customer object for reference
+                    const selectedCustomer = customer;
+                    customerSearch.value = selectedCustomer.name;
+                    customerIdInput.value = selectedCustomer.id;
+                    customerPhone.textContent = selectedCustomer.phone || 'Not provided';
+                    customerAddress.textContent = selectedCustomer.full_address || 'Not provided';
+                    customerDetails.style.display = 'block';
+                    customerSuggestions.style.display = 'none';
+                });
+                
+                customerSuggestions.appendChild(item);
+            });
+            
+            customerSuggestions.style.display = 'block';
+        }, 300);
+    });
+    
+    // Close suggestions when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!customerSearch.contains(e.target) && !customerSuggestions.contains(e.target)) {
+            customerSuggestions.style.display = 'none';
         }
     });
     
     // Initialize customer details if already selected
-    if (customerSelect.value) {
-        const selectedOption = customerSelect.options[customerSelect.selectedIndex];
-        customerPhone.textContent = selectedOption.dataset.phone || 'Not provided';
-        customerAddress.textContent = selectedOption.dataset.address || 'Not provided';
-        customerDetails.style.display = 'block';
-    }
+    @if(old('customer_id'))
+        const selectedCustomer = customers.find(c => c.id == {{ old('customer_id') }});
+        if (selectedCustomer) {
+            customerSearch.value = selectedCustomer.name;
+            customerIdInput.value = selectedCustomer.id;
+            customerPhone.textContent = selectedCustomer.phone || 'Not provided';
+            customerAddress.textContent = selectedCustomer.full_address || 'Not provided';
+            customerDetails.style.display = 'block';
+        }
+    @endif
+    
     
     // Delivery checkbox change
     isDeliveryCheckbox.addEventListener('change', function() {
@@ -312,15 +399,22 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('payment_reference').required = this.value === 'gcash';
     });
     
-    // Quantity and water price change
+    // Water type change handler
+    waterTypeSelect.addEventListener('change', function() {
+        const selectedType = this.value;
+        const price = waterPrices[selectedType];
+        waterPriceInput.value = price.toFixed(2);
+        updateOrderSummary();
+    });
+    
+    // Quantity change
     quantityInput.addEventListener('input', updateOrderSummary);
-    waterPriceInput.addEventListener('input', updateOrderSummary);
     
     // Initialize order summary
     function updateOrderSummary() {
         const quantity = parseInt(quantityInput.value) || 1;
         const isDelivery = isDeliveryCheckbox.checked;
-        const waterPrice = parseFloat(waterPriceInput.value) || 25.00;
+        const waterPrice = parseFloat(waterPriceInput.value) || waterPrices[waterTypeSelect.value] || 25.00;
         const defaultDeliveryFee = 5.00;
         
         // Calculate delivery fee: Free if quantity is 3 or more
@@ -359,7 +453,9 @@ document.addEventListener('DOMContentLoaded', function() {
         orderTotal.textContent = `₱${totalAmount.toFixed(2)}`;
     }
     
-    // Initialize form state
+    // Initialize form state - set initial water price based on selected type
+    const initialWaterType = waterTypeSelect.value;
+    waterPriceInput.value = waterPrices[initialWaterType].toFixed(2);
     updateOrderSummary();
     deliveryFields.style.display = isDeliveryCheckbox.checked ? 'block' : 'none';
     deliveryPersonnel.required = isDeliveryCheckbox.checked;

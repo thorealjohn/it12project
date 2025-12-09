@@ -54,12 +54,68 @@
                             @enderror
                         </div>
                         
-                        <div class="mb-3">
-                            <label for="address" class="form-label">Address <span class="text-danger">*</span></label>
-                            <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="3" required>{{ old('address', $customer->address) }}</textarea>
-                            @error('address')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                        <div class="mb-4">
+                            <h5 class="card-title text-primary mb-3">Address Information <span class="text-danger">*</span></h5>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="block" class="form-label">Block/Lot/Unit <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('block') is-invalid @enderror" id="block" name="block" value="{{ old('block', $customer->block ?? '') }}" placeholder="e.g., Block 5, Lot 12, Unit 3A" required>
+                                    @error('block')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="street" class="form-label">Street <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('street') is-invalid @enderror" id="street" name="street" value="{{ old('street', $customer->street ?? '') }}" placeholder="e.g., Main Street, Rizal Avenue" required>
+                                    @error('street')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="barangay" class="form-label">Barangay <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('barangay') is-invalid @enderror" id="barangay" name="barangay" value="{{ old('barangay', $customer->barangay ?? '') }}" placeholder="e.g., Barangay Poblacion" required>
+                                    @error('barangay')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="city" class="form-label">City/Municipality <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('city') is-invalid @enderror" id="city" name="city" value="{{ old('city', $customer->city ?? '') }}" placeholder="e.g., Manila, Quezon City" required>
+                                    @error('city')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="province" class="form-label">Province <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('province') is-invalid @enderror" id="province" name="province" value="{{ old('province', $customer->province ?? '') }}" placeholder="e.g., Metro Manila, Laguna" required>
+                                    @error('province')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="zip_code" class="form-label">Zip Code <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('zip_code') is-invalid @enderror" id="zip_code" name="zip_code" value="{{ old('zip_code', $customer->zip_code ?? '') }}" placeholder="e.g., 1000" required>
+                                    @error('zip_code')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="address" class="form-label">Additional Address Details (Optional)</label>
+                                <textarea class="form-control @error('address') is-invalid @enderror" id="address" name="address" rows="2" placeholder="Landmarks, building name, or additional directions">{{ old('address', $customer->address ?? '') }}</textarea>
+                                @error('address')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <div class="form-text">Use this field for landmarks, building names, or any additional directions that may help with delivery.</div>
+                            </div>
                         </div>
                         
                         <div class="mb-3">

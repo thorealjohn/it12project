@@ -18,6 +18,7 @@ class Order extends Model
         'customer_id',
         'user_id',
         'quantity',
+        'water_type',
         'water_price',
         'is_delivery',
         'delivery_fee',

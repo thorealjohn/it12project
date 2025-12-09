@@ -269,6 +269,15 @@
     height: auto !important;
     }
     
+    .notification-item {
+        transition: all 0.3s ease;
+    }
+    
+    .notification-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
     /* Responsive Styles */
     @media (max-width: 768px) {
         .dashboard-header {
@@ -357,67 +366,121 @@
 
     <!-- Stats Overview -->
     <div class="row g-4 mb-4">
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="stat-card primary">
-                <div class="stat-icon primary">
-                    <i class="bi bi-cash-stack"></i>
+        <!-- Sales Card with Filter -->
+        <div class="col-12">
+            <div class="content-card">
+                <div class="content-card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                    <h5 class="mb-0">
+                        <i class="bi bi-cash-stack me-2"></i>Sales Overview
+                    </h5>
+                    <form action="{{ route('dashboard') }}" method="GET" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="order_period" value="{{ $orderPeriod }}">
+                        <input type="hidden" name="search" value="{{ request('search') }}">
+                        <input type="hidden" name="per_page" value="{{ $perPage }}">
+                        <select name="sales_period" class="form-select form-select-sm search-control" style="min-width: 150px;" onchange="this.form.submit()">
+                            <option value="today" {{ $salesPeriod == 'today' ? 'selected' : '' }}>Today</option>
+                            <option value="week" {{ $salesPeriod == 'week' ? 'selected' : '' }}>This Week</option>
+                            <option value="month" {{ $salesPeriod == 'month' ? 'selected' : '' }}>This Month</option>
+                        </select>
+                    </form>
                 </div>
-                <div class="stat-label">Today's Sales</div>
-                <div class="stat-value">₱{{ number_format($todaySales, 2) }}</div>
-                <div class="stat-subtext">
-                    <i class="bi bi-receipt me-1"></i>{{ $todayOrders }} orders today
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="stat-card secondary">
-                <div class="stat-icon secondary">
-                    <i class="bi bi-graph-up-arrow"></i>
-                </div>
-                <div class="stat-label">Weekly Sales</div>
-                <div class="stat-value">₱{{ number_format($weeklySales, 2) }}</div>
-                <div class="stat-subtext">
-                    <div class="progress mt-2" style="height: 6px; background: #CFD8DC;">
-                        <div class="progress-bar" style="background: #0097A7; width: {{ ($weeklySales > 0 && $monthlySales > 0) ? ($weeklySales / $monthlySales * 100) : 0 }}%"></div>
+                <div class="p-4">
+                    @php
+                        $change = $previousSales > 0 ? (($sales - $previousSales) / $previousSales * 100) : 0;
+                    @endphp
+                    <div class="row g-4">
+                        <div class="col-12 col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="stat-icon primary me-3" style="width: 70px; height: 70px;">
+                                    <i class="bi bi-cash-stack" style="font-size: 2rem;"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="stat-label mb-1">{{ ucfirst($salesPeriod) }} Sales</div>
+                                    <a href="{{ $salesReportLink }}" 
+                                       class="stat-value mb-0 text-decoration-none d-block" 
+                                       style="font-size: 2.5rem; color: #01579B; transition: all 0.2s; cursor: pointer;"
+                                       onmouseover="this.style.color='#00B8D4'; this.style.transform='scale(1.05)'"
+                                       onmouseout="this.style.color='#01579B'; this.style.transform='scale(1)'"
+                                       title="View Sales Report">
+                                        ₱{{ number_format($sales, 2) }}
+                                        <i class="bi bi-arrow-right-circle ms-2" style="font-size: 1.5rem;"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-3 pt-3" style="border-top: 1px solid #e0e0e0;">
+                                <div>
+                                    <div style="font-size: 0.85rem; color: #606f7b;">Orders</div>
+                                    <a href="{{ $ordersLink }}" 
+                                       class="fw-bold text-decoration-none d-inline-block" 
+                                       style="color: #01579B; font-size: 1.25rem; transition: all 0.2s; cursor: pointer;"
+                                       onmouseover="this.style.color='#00B8D4'; this.style.transform='translateX(5px)'"
+                                       onmouseout="this.style.color='#01579B'; this.style.transform='translateX(0)'"
+                                       title="View Orders">
+                                        {{ $ordersCount }}
+                                        <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                                @if($previousSales > 0)
+                                <div class="text-end">
+                                    <div style="font-size: 0.85rem; color: #606f7b;">Previous {{ ucfirst($salesPeriod) }}</div>
+                                    <div class="fw-bold" style="color: #606f7b; font-size: 1.1rem;">₱{{ number_format($previousSales, 2) }}</div>
+                                    <div class="mt-1" style="font-size: 0.85rem; color: {{ $change >= 0 ? '#16a34a' : '#e3342f' }};">
+                                        <i class="bi bi-arrow-{{ $change >= 0 ? 'up' : 'down' }}"></i>
+                                        {{ number_format(abs($change), 1) }}%
+                                    </div>
+                                </div>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="d-flex flex-column h-100 justify-content-center">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span style="font-size: 0.9rem; color: #606f7b; font-weight: 600;">Sales Performance</span>
+                                        @if($previousSales > 0)
+                                        <span style="font-size: 0.85rem; color: {{ $change >= 0 ? '#16a34a' : '#e3342f' }};">
+                                            {{ $change >= 0 ? '+' : '' }}{{ number_format($change, 1) }}%
+                                        </span>
+                                        @endif
+                                    </div>
+                                    @if($previousSales > 0)
+                                    <div class="progress" style="height: 12px; background: #CFD8DC; border-radius: 0.5rem;">
+                                        @php
+                                            $maxSales = max($sales, $previousSales);
+                                            $salesPercent = $maxSales > 0 ? ($sales / $maxSales * 100) : 0;
+                                        @endphp
+                                        <div class="progress-bar" style="background: linear-gradient(135deg, #00B8D4, #01579B); width: {{ $salesPercent }}%; border-radius: 0.5rem;"></div>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-2" style="font-size: 0.75rem; color: #606f7b;">
+                                        <span>Current: ₱{{ number_format($sales, 2) }}</span>
+                                        <span>Previous: ₱{{ number_format($previousSales, 2) }}</span>
+                                    </div>
+                                    @else
+                                    <div class="text-center py-3" style="color: #CFD8DC;">
+                                        <i class="bi bi-info-circle me-1"></i>No previous data for comparison
+                                    </div>
+                                    @endif
+                                </div>
+                                <div class="mt-3 pt-3" style="border-top: 1px solid #e0e0e0;">
+                                    <a href="{{ $salesReportLink }}" class="btn w-100" style="background: #00B8D4; color: white; border: none;">
+                                        <i class="bi bi-graph-up-arrow me-2"></i>View Detailed Sales Report
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="stat-card success">
-                <div class="stat-icon success">
-                    <i class="bi bi-calendar-check"></i>
-                </div>
-                <div class="stat-label">Monthly Sales</div>
-                <div class="stat-value">₱{{ number_format($monthlySales, 2) }}</div>
-                <div class="stat-subtext">
-                    <i class="bi bi-info-circle me-1"></i>Current month
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="stat-card warning">
-                <div class="stat-icon warning">
-                    <i class="bi bi-truck"></i>
-                </div>
-                <div class="stat-label">Pending Deliveries</div>
-                <div class="stat-value">{{ $pendingDeliveries }}</div>
-                <div class="stat-subtext">
-                    <a href="{{ route('deliveries.index', ['status' => 'pending']) }}" style="color: #d97706; text-decoration: none; font-weight: 600;">
-                        Manage <i class="bi bi-arrow-right"></i>
-                    </a>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="row g-4">
-        <!-- Recent Orders -->
+        <!-- Delivery Notifications -->
         <div class="col-12 col-lg-8">
             <div class="content-card">
                 <div class="content-card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
                     <h5>
-                        <i class="bi bi-clock-history me-2"></i>Recent Orders
+                        <i class="bi bi-bell me-2"></i>Delivery Notifications
                     </h5>
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-md-auto">
                         <form action="{{ route('dashboard') }}" method="GET" class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-md-auto">
@@ -431,68 +494,80 @@
                             <button type="submit" class="btn btn-sm w-100 w-sm-auto" style="background: #00B8D4; color: white; border: none;">
                                 <i class="bi bi-search me-1"></i> Search
                             </button>
-                            <a href="{{ route('orders.index') }}" class="btn btn-sm w-100 w-sm-auto" style="background: #00B8D4; color: white; border: none;">
+                            <a href="{{ route('deliveries.index', ['status' => 'pending']) }}" class="btn btn-sm w-100 w-sm-auto" style="background: #00B8D4; color: white; border: none;">
                                 View All
                             </a>
                         </form>
                     </div>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-modern mb-0">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Customer</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th>Payment</th>
-                                <th>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentOrders as $order)
-                            <tr>
-                                <td><strong>#{{ $order->id }}</strong></td>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle me-2" style="background: #00B8D4; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">
-                                            {{ substr($order->customer->name, 0, 1) }}
-                                        </div>
-                                        <div>
-                                            <div class="fw-semibold" style="color: #01579B;">{{ $order->customer->name }}</div>
-                                        </div>
+                <div class="p-3" style="max-height: 600px; overflow-y: auto;">
+                    @forelse($deliveryNotifications as $delivery)
+                    <div class="notification-item mb-3 p-3" style="background: {{ $delivery->payment_status == 'unpaid' ? '#fff3cd' : '#f8f9fa' }}; border-left: 4px solid {{ $delivery->payment_status == 'unpaid' ? '#d97706' : '#00B8D4' }}; border-radius: 0.5rem; transition: all 0.2s;">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <div class="avatar-circle me-3" style="background: #00B8D4; color: white; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem;">
+                                        {{ substr($delivery->customer->name, 0, 1) }}
                                     </div>
-                                </td>
-                                <td><strong style="color: #00B8D4;">₱{{ number_format($order->total_amount, 2) }}</strong></td>
-                                <td>
-                                    <span class="badge-modern {{ $order->order_status == 'completed' ? 'badge-success-modern' : ($order->order_status == 'pending' ? 'badge-warning-modern' : 'badge-danger-modern') }}">
-                                        {{ ucfirst($order->order_status) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-modern {{ $order->payment_status == 'paid' ? 'badge-success-modern' : 'badge-warning-modern' }}">
-                                        {{ ucfirst($order->payment_status) }}
-                                    </span>
-                                </td>
-                                <td style="color: #606f7b;">{{ $order->created_at->format('M d, H:i') }}</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="6" class="text-center py-5">
-                                    <i class="bi bi-inbox" style="font-size: 3rem; color: #CFD8DC;"></i>
-                                    <p class="mt-3 text-muted">
-                                        @if(request('search'))
-                                            No orders found for "{{ request('search') }}"
-                                        @else
-                                            No {{ request('order_period', 'today') == 'today' ? 'today\'s' : (request('order_period') == 'week' ? 'this week\'s' : 'this month\'s') }} orders found
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <h6 class="mb-0 fw-bold" style="color: #01579B;">{{ $delivery->customer->name }}</h6>
+                                            <span class="badge-modern badge-warning-modern">Pending Delivery</span>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-3" style="font-size: 0.9rem; color: #606f7b;">
+                                            <span><i class="bi bi-hash me-1"></i>Order #{{ $delivery->id }}</span>
+                                            <span><i class="bi bi-cart me-1"></i>{{ $delivery->quantity }} gallon(s)</span>
+                                            <span><i class="bi bi-cash-coin me-1"></i>₱{{ number_format($delivery->total_amount, 2) }}</span>
+                                        </div>
+                                        @if($delivery->customer->phone)
+                                        <div class="mt-2" style="font-size: 0.85rem; color: #606f7b;">
+                                            <i class="bi bi-telephone me-1"></i>{{ $delivery->customer->phone }}
+                                        </div>
                                         @endif
-                                    </p>
-                                </td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                        @if($delivery->deliveryPerson)
+                                        <div class="mt-2" style="font-size: 0.85rem; color: #606f7b;">
+                                            <i class="bi bi-person-badge me-1"></i>Assigned to: {{ $delivery->deliveryPerson->name }}
+                                        </div>
+                                        @else
+                                        <div class="mt-2" style="font-size: 0.85rem; color: #d97706;">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>No delivery person assigned
+                                        </div>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2" style="border-top: 1px solid #e0e0e0;">
+                                    <div style="font-size: 0.85rem; color: #606f7b;">
+                                        <i class="bi bi-clock me-1"></i>{{ $delivery->created_at->diffForHumans() }}
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <span class="badge-modern {{ $delivery->payment_status == 'paid' ? 'badge-success-modern' : 'badge-warning-modern' }}">
+                                            <i class="bi bi-{{ $delivery->payment_status == 'paid' ? 'check-circle' : 'exclamation-circle' }} me-1"></i>{{ ucfirst($delivery->payment_status) }}
+                                        </span>
+                                        <a href="{{ route('deliveries.show', $delivery->id) }}" class="btn btn-sm" style="background: #00B8D4; color: white; border: none; padding: 0.25rem 0.75rem;">
+                                            <i class="bi bi-eye me-1"></i>View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @empty
+                    <div class="text-center py-5">
+                        <i class="bi bi-bell-slash" style="font-size: 3rem; color: #CFD8DC;"></i>
+                        <p class="mt-3 text-muted">
+                            @if(request('search'))
+                                No delivery notifications found for "{{ request('search') }}"
+                            @else
+                                No pending delivery notifications for {{ request('order_period', 'today') == 'today' ? 'today' : (request('order_period') == 'week' ? 'this week' : 'this month') }}
+                            @endif
+                        </p>
+                        <a href="{{ route('deliveries.index', ['status' => 'pending']) }}" class="btn mt-2" style="background: #00B8D4; color: white; border: none;">
+                            View All Deliveries
+                        </a>
+                    </div>
+                    @endforelse
                 </div>
+                @if($deliveryNotifications->hasPages() || $deliveryNotifications->count() > 0)
                 <div class="px-4 py-3 border-top d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3" style="background: #F5F5F5;">
                     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-2">
                         <span style="color: #606f7b;">Show:</span>
@@ -509,51 +584,15 @@
                         </div>
                     </div>
                     <div>
-                        {{ $recentOrders->links() }}
+                        {{ $deliveryNotifications->links() }}
                     </div>
                 </div>
+                @endif
             </div>
         </div>
 
-        <!-- Low Stock & Quick Actions -->
+        <!-- Quick Actions -->
         <div class="col-12 col-lg-4">
-            <!-- Low Stock Alerts -->
-            <div class="alert-card mb-4">
-                <div class="alert-card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0" style="color: #01579B;">
-                        <i class="bi bi-exclamation-triangle me-2" style="color: #d97706;"></i>Low Stock Alerts
-                    </h5>
-                    <a href="{{ route('inventory.index') }}" class="badge-modern {{ $lowStockCount > 0 ? 'badge-danger-modern' : 'badge-success-modern' }}" style="text-decoration: none;">
-                        {{ $lowStockCount }}
-                    </a>
-                </div>
-                <div>
-                    @if($lowStockItems->isEmpty())
-                        <div class="text-center py-5">
-                            <i class="bi bi-check-circle-fill" style="font-size: 3rem; color: #16a34a;"></i>
-                            <p class="mt-3 text-muted">All items are in stock</p>
-                        </div>
-                    @else
-                        @foreach($lowStockItems as $item)
-                            <a href="{{ route('inventory.index') }}" class="alert-item" style="text-decoration: none; display: block; color: inherit;">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <div class="fw-semibold" style="color: #01579B;">{{ $item->name }}</div>
-                                        <small style="color: #606f7b;">{{ ucfirst($item->type) }}</small>
-                                    </div>
-                                    <div class="text-end">
-                                        <div class="fw-bold" style="color: {{ $item->quantity > 0 ? '#d97706' : '#e3342f' }}; font-size: 1.1rem;">
-                                            {{ $item->quantity }}
-                                        </div>
-                                        <small style="color: #CFD8DC;">Min: {{ $item->threshold }}</small>
-                                    </div>
-                                </div>
-                            </a>
-                        @endforeach
-                    @endif
-                </div>
-            </div>
-
             <!-- Quick Actions -->
             <div class="content-card">
                 <div class="content-card-header">

@@ -71,7 +71,15 @@ class OrderController extends Controller
      */
     public function create()
     {
-        $customers = \App\Models\Customer::orderBy('name')->get();
+        $customers = \App\Models\Customer::orderBy('name')->get()->map(function($customer) {
+            return [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'phone' => $customer->phone,
+                'full_address' => $customer->full_address,
+                'is_regular' => $customer->is_regular,
+            ];
+        });
         $deliveryPersonnel = \App\Models\User::where('role', 'delivery')->orWhere('role', 'helper')->orderBy('name')->get();
         
         return view('orders.create', compact('customers', 'deliveryPersonnel'));
@@ -88,6 +96,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'quantity' => 'required|integer|min:1',
+            'water_type' => 'required|in:alkaline,distilled',
             'water_price' => 'required|numeric|min:0',
             'is_delivery' => 'boolean',
             'delivery_fee' => 'nullable|numeric|min:0',
@@ -170,6 +179,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'quantity' => 'required|integer|min:1',
+            'water_type' => 'required|in:alkaline,distilled',
             'water_price' => 'required|numeric|min:0',
             'is_delivery' => 'boolean',
             'delivery_fee' => 'nullable|numeric|min:0',

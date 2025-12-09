@@ -45,7 +45,14 @@
                                 </div>
                             </div>
                             <p class="mb-1"><i class="bi bi-telephone me-2 text-muted"></i> {{ $order->customer->phone }}</p>
-                            <p class="mb-3"><i class="bi bi-geo-alt me-2 text-muted"></i> {{ $order->customer->address }}</p>
+                            <p class="mb-3">
+                                <i class="bi bi-geo-alt me-2 text-muted"></i>
+                                @if($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province || $order->customer->zip_code)
+                                    {{ $order->customer->block ?? '' }}{{ $order->customer->block && $order->customer->street ? ', ' : '' }}{{ $order->customer->street ?? '' }}{{ ($order->customer->block || $order->customer->street) && $order->customer->barangay ? ', ' : '' }}{{ $order->customer->barangay ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay) && $order->customer->city ? ', ' : '' }}{{ $order->customer->city ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city) && $order->customer->province ? ', ' : '' }}{{ $order->customer->province ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province) && $order->customer->zip_code ? ' ' : '' }}{{ $order->customer->zip_code ?? '' }}{{ ($order->customer->block || $order->customer->street || $order->customer->barangay || $order->customer->city || $order->customer->province || $order->customer->zip_code) && $order->customer->address ? ' - ' : '' }}{{ $order->customer->address ?? '' }}
+                                @else
+                                    {{ $order->customer->address ?? 'No address provided' }}
+                                @endif
+                            </p>
                         </div>
                         <div class="col-12 col-md-6">
                             <h6 class="text-muted mb-3">Order Information</h6>
@@ -93,7 +100,7 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td>Water Container</td>
+                                    <td>{{ ucfirst($order->water_type ?? 'distilled') }} Water Container</td>
                                     <td class="text-center">{{ $order->quantity }}</td>
                                     <td class="text-end">₱{{ number_format($order->water_price, 2) }}</td>
                                     <td class="text-end">₱{{ number_format($order->quantity * $order->water_price, 2) }}</td>
@@ -315,7 +322,7 @@
                     <th style="text-align: right;">Total</th>
                 </tr>
                 <tr>
-                    <td style="text-align: left;">Water</td>
+                    <td style="text-align: left;">{{ ucfirst($order->water_type ?? 'distilled') }} Water</td>
                     <td style="text-align: right;">{{ $order->quantity }}</td>
                     <td style="text-align: right;">₱{{ number_format($order->water_price, 2) }}</td>
                     <td style="text-align: right;">₱{{ number_format($order->quantity * $order->water_price, 2) }}</td>

@@ -40,14 +40,6 @@ class DatabaseSeeder extends Seeder
 
         // Create default inventory items
         InventoryItem::create([
-            'name' => 'Purified Water',
-            'description' => 'Purified water ready for gallon filling',
-            'quantity' => 40,
-            'threshold' => 10,
-            'type' => 'water'
-        ]);
-
-        InventoryItem::create([
             'name' => 'Gallon Containers',
             'description' => 'Empty gallon containers',
             'quantity' => 50,
